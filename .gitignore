@@ -1,0 +1,68 @@
+# ============================================================
+# CDMS — .gitignore
+# ============================================================
+
+# ---------- Tài liệu tạm thời chưa push ----------
+docs/
+plans/
+phase/
+
+# ---------- Biến môi trường / Secrets ----------
+.env
+.env.*
+!.env.example
+!.env.dev
+
+# ---------- Go (api) ----------
+# Binary & build output
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+bin/
+dist/
+build/
+tmp/
+
+# Test & coverage
+*.test
+*.out
+coverage.txt
+coverage.html
+
+# Go workspace
+go.work
+go.work.sum
+
+# Vendor (bật nếu không commit dependencies)
+# vendor/
+
+# ---------- Node / React (ui) ----------
+node_modules/
+dist/
+build/
+.vite/
+.cache/
+.parcel-cache/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.local
+
+# ---------- Logs ----------
+*.log
+logs/
+
+# ---------- IDE & OS ----------
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ---------- Khác ----------
+*.bak
+*.tmp

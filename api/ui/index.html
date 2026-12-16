@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Change Data Management Service</title>
+</head>
+<body>
+  <div id="box" style="width: 100%; height: 100px; background-color: lightgray;"></div>
+  <p id="width" style="font-weight: bold;">Width: 0px</p>
+  <p id="height" style="font-weight: bold;">Height: 0px</p>
+
+  <script>
+    function showDimensions() {
+      const width = document.getElementById('box').offsetWidth;
+      const height = document.getElementById('box').offsetHeight;
+      document.getElementById('width').textContent = `Width: ${width}px`;
+      document.getElementById('height').textContent = `Height: ${height}px`;
+    }
+
+    window.addEventListener('resize', showDimensions); // Update dimensions on window resize
+
+    cleanup = () => {
+      window.removeEventListener('resize', showDimensions);
+    };
+  </script>
+</body>
+</html>
