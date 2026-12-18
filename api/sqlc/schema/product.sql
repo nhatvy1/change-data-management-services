@@ -1,0 +1,8 @@
+CREATE TABLE products (
+  id uuid PRIMARY KEY DEFAULT uuidv7(),
+  name VARCHAR(255) NOT NULL,
+  description TEXT,
+  price DECIMAL(10, 2) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

@@ -1,19 +1,19 @@
 package main
 
 import (
-	"CDMS/internal/config"
-	"CDMS/internal/router"
-	"fmt"
+	"CDMS/internal/app"
 	"log"
 )
 
 func main() {
-	cfg, err := config.LoadConfig()
+	application, err := app.Init()
 	if err != nil {
-		log.Fatalf("Failed to load configuration: %v", err)
+		log.Fatal(err)
 	}
 
-	r := router.NewRouter()
-
-	r.Run(fmt.Sprintf(":%d", cfg.AppPort)) // Start the server on the configured port
+	runErr := application.Run()
+	application.Close()
+	if runErr != nil {
+		log.Fatal(runErr)
+	}
 }

@@ -1,0 +1,13 @@
+version: "2"
+sql:
+  - engine: "postgresql"
+    queries: "sqlc/queries/"
+    schema: "sqlc/schema/"
+    gen:
+      go:
+        package: "sqlc"
+        sql_package: "pgx/v5"
+        out: "sqlc/db"
+        emit_enum_valid_method: true
+        emit_all_enum_values: true
+        emit_empty_slices: true

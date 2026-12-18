@@ -12,6 +12,8 @@ phase/
 .env.*
 !.env.example
 !.env.dev
+!.env.stage
+!.env.prod
 
 # ---------- Go (api) ----------
 # Binary & build output
