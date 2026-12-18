@@ -8,6 +8,7 @@ import (
 	"CDMS/internal/config"
 	"CDMS/internal/database"
 	"CDMS/internal/handlers"
+	"CDMS/internal/inventory"
 	"CDMS/internal/logger"
 	"CDMS/internal/router"
 	"CDMS/internal/services"
@@ -19,10 +20,11 @@ import (
 )
 
 type App struct {
-	router *gin.Engine
-	port   int
-	db     *pgxpool.Pool
-	log    *zap.Logger
+	router  *gin.Engine
+	port    int
+	db      *pgxpool.Pool
+	log     *zap.Logger
+	polling *services.PollingService
 }
 
 func Init() (*App, error) {
@@ -52,21 +54,46 @@ func Init() (*App, error) {
 	healthService := services.NewHealthService(cfg.AppEnv)
 	orderService := services.NewOrderService(services.NewSQLCOrderRepository(pool))
 
+	cdmsRepo := services.NewSQLCCDMSRepository(pool)
+	changeService := services.NewChangeService(cdmsRepo, appLog)
+	inventoryClient := inventory.NewClient(
+		cfg.InventoryBaseURL,
+		cfg.InventoryTimeout,
+		cfg.InventoryMaxRetries,
+		cfg.InventoryRetryDelay,
+	)
+	pollingService := services.NewPollingService(
+		cdmsRepo,
+		changeService,
+		inventoryClient,
+		appLog,
+		cfg.PollEnabled,
+		cfg.PollInterval,
+		cfg.PollPageSize,
+	)
+
 	healthHandler := handlers.NewHealthHandler(healthService)
 	orderHandler := handlers.NewOrderHandler(orderService)
+	catalogHandler := handlers.NewCatalogHandler(changeService)
+	ingestionHandler := handlers.NewIngestionHandler(changeService, pollingService, appLog)
 
 	r := router.NewRouter(router.Dependencies{
 		HealthHandler:      healthHandler,
 		OrderHandler:       orderHandler,
+		CatalogHandler:     catalogHandler,
+		IngestionHandler:   ingestionHandler,
 		Logger:             appLog,
 		CORSAllowedOrigins: cfg.CORSAllowedOrigins,
 	})
 
+	pollingService.Start(context.Background())
+
 	return &App{
-		router: r,
-		port:   cfg.AppPort,
-		db:     pool,
-		log:    appLog,
+		router:  r,
+		port:    cfg.AppPort,
+		db:      pool,
+		log:     appLog,
+		polling: pollingService,
 	}, nil
 }
 
@@ -80,6 +107,9 @@ func (a *App) Run() error {
 }
 
 func (a *App) Close() {
+	if a.polling != nil {
+		a.polling.Stop()
+	}
 	if a.db != nil {
 		a.db.Close()
 	}

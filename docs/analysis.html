@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phân tích Job Test – Change Data Management Service</title>
+<style>
+:root {
+  --bg:#f5f7fb; --surface:#fff; --text:#172033; --muted:#5d687c;
+  --line:#e3e8f0; --blue:#2457d6; --blue-bg:#edf3ff;
+  --green:#16794b; --green-bg:#eaf7f0; --amber:#946200; --amber-bg:#fff6df;
+  --red:#a33b35; --red-bg:#fff0ee; --code:#101827;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.68 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{background:linear-gradient(135deg,#14264a,#2457d6);color:#fff;padding:52px 22px 42px}
+header .wrap,main{max-width:980px;margin:auto}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;opacity:.8}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.15;margin:12px 0}
+header p{max-width:760px;color:#e5ecff;margin:12px 0 0}
+.meta{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.meta span{font-size:13px;border:1px solid #ffffff50;border-radius:999px;padding:5px 11px}
+main{padding:28px 20px 70px}
+nav{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin-bottom:22px}
+nav strong{display:block;margin-bottom:8px}
+nav a{color:var(--blue);text-decoration:none;margin-right:16px;font-size:14px;display:inline-block}
+section,.panel{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:25px;margin:18px 0;box-shadow:0 3px 14px #14264a08}
+h2{font-size:23px;line-height:1.3;margin:0 0 14px}
+h3{font-size:17px;margin:22px 0 8px}
+p{margin:9px 0}
+.muted{color:var(--muted)}
+.tag{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700;margin-right:5px}
+.official{background:var(--blue-bg);color:var(--blue)}
+.infer{background:var(--amber-bg);color:var(--amber)}
+.note{border-left:4px solid var(--blue);background:var(--blue-bg);padding:13px 16px;border-radius:8px;margin:14px 0}
+.warn{border-left:4px solid #d69a20;background:var(--amber-bg);padding:13px 16px;border-radius:8px;margin:14px 0}
+.danger{border-left:4px solid #c65349;background:var(--red-bg);padding:13px 16px;border-radius:8px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.tile{border:1px solid var(--line);border-radius:12px;padding:15px;background:#fcfdff}
+.tile b{display:block;margin-bottom:5px}
+ul,ol{padding-left:23px}
+li{margin:6px 0}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#f4f6fa}
+.flow{display:flex;align-items:stretch;gap:8px;flex-wrap:wrap;margin:16px 0}
+.flow div{flex:1 1 150px;background:#f2f5fb;border:1px solid #dce4f1;border-radius:10px;padding:12px;text-align:center;font-size:14px}
+.flow span{align-self:center;color:var(--blue);font-weight:800}
+code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#eef1f6;padding:2px 5px;border-radius:5px;font-size:.92em}
+pre{background:var(--code);color:#e8eef9;padding:16px;border-radius:10px;overflow:auto;font-size:13px;line-height:1.55}
+.small{font-size:13px;color:var(--muted)}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:20px}
+@media(max-width:600px){section,.panel{padding:18px}header{padding-top:38px}table{display:block;overflow-x:auto;white-space:normal}}
+@media print{body{background:#fff}header{background:#14264a!important;print-color-adjust:exact}section,.panel,nav{box-shadow:none;break-inside:avoid}a{color:inherit}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="eyebrow">Phân tích đề tuyển dụng • Backend / Full Stack</div>
+  <h1>Change Data Management Service</h1>
+  <p>Diễn giải Job Test của kSynerX thành bản yêu cầu dễ đọc: hệ thống cần xây dựng, mục tiêu đánh giá, các tình huống kỹ thuật và những điểm cần hỏi lại.</p>
+  <div class="meta"><span>Phiên bản đề: 2.2</span><span>Cập nhật: 16/11/2026</span><span>Ngôn ngữ tài liệu: Tiếng Việt</span></div>
+ </div>
+</header>
+<main>
+<nav>
+ <strong>Nội dung</strong>
+ <a href="#overview">Tổng quan</a><a href="#system">Hệ thống</a><a href="#requirements">Yêu cầu</a>
+ <a href="#exactly-once">Exactly once</a><a href="#evaluation">Mục tiêu đánh giá</a>
+ <a href="#questions">Điểm cần hỏi</a><a href="#deliverables">Bàn giao</a>
+</nav>
+
+<section id="overview">
+ <h2>1. Tóm tắt đề bài</h2>
+ <p><span class="tag official">Theo tài liệu</span> Mục tiêu là xây dựng một prototype của <b>Change Data Management Service (CDMS)</b> – dịch vụ quản lý dữ liệu thay đổi. Hệ thống tập trung vào dữ liệu sản phẩm tồn kho (inventory product data), chỉ lưu những dữ liệu mới/thay đổi thay vì lưu lại dữ liệu cũ hoặc dữ liệu trùng lặp.</p>
+ <div class="grid">
+  <div class="tile"><b>1. Giả lập Inventory Service</b><span class="muted">Xây một dịch vụ tồn kho mô phỏng, có các tính năng giới hạn, dựa trên API Vietful được chỉ định.</span></div>
+  <div class="tile"><b>2. Xây CDMS</b><span class="muted">Nhận dữ liệu qua nhiều cơ chế: polling theo lịch, webhook callback và upload Excel.</span></div>
+  <div class="tile"><b>3. Đảm bảo không ghi trùng</b><span class="muted">Xử lý cập nhật theo yêu cầu “exactly once”, kể cả khi có lỗi.</span></div>
+  <div class="tile"><b>4. Kiểm thử tải đột biến</b><span class="muted">Kiểm tra spike load và xử lý đồng thời của các cơ chế nhận dữ liệu.</span></div>
+ </div>
+ <div class="note"><b>Nói ngắn gọn:</b> Hãy xây một hệ thống thu thập thay đổi sản phẩm từ một inventory service giả lập bằng ba cách khác nhau, sau đó chỉ ghi nhận mỗi thay đổi hợp lệ một lần vào PostgreSQL, kể cả khi request bị gửi lại hoặc một thành phần gặp sự cố.</div>
+</section>
+
+<section id="system">
+ <h2>2. Hệ thống gồm những thành phần nào?</h2>
+ <p><span class="tag official">Theo sơ đồ trang 1</span> Sơ đồ trong đề mô tả CDMS là trung tâm tiếp nhận dữ liệu và lưu các thay đổi vào Change Database.</p>
+ <div class="flow">
+  <div><b>Inventory Service giả lập</b><br>API sản phẩm / dữ liệu tồn kho</div><span>→</span>
+  <div><b>CDMS</b><br>Tiếp nhận, xử lý, phát hiện thay đổi</div><span>→</span>
+  <div><b>Change Database</b><br>PostgreSQL, chỉ lưu dữ liệu mới</div>
+ </div>
+ <h3>Các nguồn dữ liệu đi vào CDMS</h3>
+ <ol>
+  <li><b>Scheduled polling:</b> CDMS chủ động gọi API inventory theo các khoảng thời gian được cấu hình trước để lấy dữ liệu.</li>
+  <li><b>Webhook callback:</b> một callback client giả lập gọi Webhook API của CDMS và đẩy dữ liệu thay đổi vào.</li>
+  <li><b>Excel upload:</b> REST client tải file Excel lên CDMS thông qua REST API; CDMS đọc và xử lý các dòng dữ liệu.</li>
+ </ol>
+ <h3>Vai trò của Inventory Service giả lập</h3>
+ <ul>
+  <li>Đóng vai trò dịch vụ inventory của Vietful, nhưng chỉ cần một tập tính năng giới hạn.</li>
+  <li>Tài liệu yêu cầu tham chiếu API tại <a href="https://ext.stg.vnfai.com/doc/index.html" target="_blank" rel="noopener">Vietful API documentation</a>.</li>
+  <li>Phần dữ liệu trọng tâm là <a href="https://ext.stg.vnfai.com/doc/index.html#tag/Products" target="_blank" rel="noopener">Products API</a>: sản phẩm mới và thay đổi của sản phẩm hiện có.</li>
+  <li>Dùng thư viện <a href="https://faker.readthedocs.io/en/master/" target="_blank" rel="noopener">Faker</a> để tạo dữ liệu giả.</li>
+ </ul>
+ <div class="warn"><b>Lưu ý:</b> Đề không yêu cầu xây dựng toàn bộ hệ thống Vietful. Từ “emulating” và “with limited features” cho thấy chỉ cần mô phỏng phần API/dữ liệu cần thiết cho bài test. Phạm vi endpoint cụ thể chưa được liệt kê trong đề.</div>
+</section>
+
+<section id="requirements">
+ <h2>3. Yêu cầu chức năng và ràng buộc</h2>
+ <table>
+  <thead><tr><th>Yêu cầu</th><th>Ý nghĩa khi triển khai</th><th>Nguồn</th></tr></thead>
+  <tbody>
+   <tr><td><b>Ba cơ chế nhận dữ liệu</b></td><td>Polling theo lịch; nhận webhook callback; nhận file Excel qua REST API.</td><td>Trang 1–2</td></tr>
+   <tr><td><b>Chỉ tập trung product data</b></td><td>Phạm vi nghiệp vụ chính là sản phẩm: sản phẩm mới và thay đổi của sản phẩm cũ.</td><td>Trang 2</td></tr>
+   <tr><td><b>PostgreSQL</b></td><td>Database lưu dữ liệu thay đổi phải sử dụng PostgreSQL.</td><td>Trang 1</td></tr>
+   <tr><td><b>Exactly once update</b></td><td>Chỉ lưu thay đổi mới; không lưu dữ liệu cũ và không có dữ liệu trùng lặp.</td><td>Trang 2</td></tr>
+   <tr><td><b>Chạy trên một máy</b></td><td>CDMS phải chạy được trên một machine; không đặt yêu cầu triển khai distributed cluster.</td><td>Trang 2</td></tr>
+   <tr><td><b>Chịu lỗi</b></td><td>Phải hoạt động đúng khi CDMS, Vietful, database hoặc máy host CDC gặp sự cố.</td><td>Trang 2</td></tr>
+   <tr><td><b>Containerized deployment</b></td><td>Đóng gói môi trường triển khai bằng container.</td><td>Trang 2</td></tr>
+   <tr><td><b>Spike và concurrency tests</b></td><td>Kiểm thử tải tăng đột biến và các cơ chế xử lý dữ liệu đồng thời.</td><td>Trang 2</td></tr>
+   <tr><td><b>Ngôn ngữ backend</b></td><td>Chọn một trong Python, Go hoặc Java. UI nếu có không bị ràng buộc bởi dòng này.</td><td>Trang 2</td></tr>
+  </tbody>
+ </table>
+ <h3>Những gì đề không bắt buộc nói rõ</h3>
+ <ul>
+  <li>Không chỉ định framework cụ thể (ví dụ FastAPI, Gin, Spring Boot).</li>
+  <li>Không yêu cầu UI; đề ghi rõ UI là tùy chọn.</li>
+  <li>Không nêu bắt buộc dùng Redis, Kafka, RabbitMQ hay một message broker nào.</li>
+  <li>Không nêu con số cụ thể về throughput, số request/giây, thời gian phản hồi hoặc kích thước file Excel.</li>
+  <li>Không quy định schema database, API contract hay format Excel chi tiết.</li>
+ </ul>
+</section>
+
+<section id="exactly-once">
+ <h2>4. Điểm kỹ thuật quan trọng nhất: Exactly Once Update</h2>
+ <p><span class="tag official">Câu chữ trong đề</span> “CDMS only stores new data into the database. No old data, no duplicated data are allowed.”</p>
+ <p>Đây là yêu cầu cốt lõi nhưng cách diễn đạt còn thiếu định nghĩa chính xác. Có thể hiểu bài toán theo hướng: CDMS nhận cùng một thay đổi nhiều lần do retry, polling chồng lấn hoặc nhiều nguồn gửi đồng thời, nhưng database chỉ được ghi nhận thay đổi đó một lần.</p>
+ <h3>Ví dụ minh họa</h3>
+ <table>
+  <thead><tr><th>Tình huống</th><th>Kết quả mong muốn</th></tr></thead>
+  <tbody>
+   <tr><td>Sản phẩm P100 được tạo lần đầu</td><td>Lưu một bản ghi thay đổi mới.</td></tr>
+   <tr><td>Webhook gửi lại cùng payload vì timeout</td><td>Không tạo thêm bản ghi trùng.</td></tr>
+   <tr><td>Polling và webhook cùng phát hiện một thay đổi</td><td>Không ghi nhận hai lần cùng một thay đổi.</td></tr>
+   <tr><td>Hai worker xử lý đồng thời cùng một thay đổi</td><td>Database vẫn bảo đảm chỉ có một bản ghi hợp lệ.</td></tr>
+   <tr><td>CDMS đã ghi DB nhưng phản hồi bị mất, nguồn gửi retry</td><td>Retry không được tạo thêm bản ghi.</td></tr>
+  </tbody>
+ </table>
+ <div class="danger"><b>Phân biệt quan trọng:</b> “Exactly once” trong đề chưa chắc đồng nghĩa với bảo đảm một request chỉ được thực thi đúng một lần trên toàn hệ thống. Điều cần chứng minh tối thiểu là hiệu ứng ghi dữ liệu không bị nhân đôi. Trong hệ thống thực tế, thường thiết kế theo hướng at-least-once delivery + idempotent processing + unique constraint/transaction để đạt hiệu ứng exactly-once ở database.</div>
+ <h3>Các câu hỏi thiết kế cần giải quyết</h3>
+ <ul>
+  <li><b>Nhận diện một thay đổi:</b> dựa vào event ID, product ID + version, timestamp, hay hash nội dung? Nếu chỉ dùng product ID thì các lần cập nhật hợp lệ tiếp theo của cùng sản phẩm có thể bị nhầm là trùng.</li>
+  <li><b>Chống race condition:</b> hai request cùng kiểm tra “chưa tồn tại” rồi cùng insert. Cần ràng buộc ở database và cơ chế xử lý conflict an toàn, không chỉ kiểm tra bằng code trước khi insert.</li>
+  <li><b>Ranh giới transaction:</b> trạng thái đã xử lý và bản ghi thay đổi phải được commit nhất quán để tránh ghi thành công nhưng đánh dấu thất bại, hoặc ngược lại.</li>
+  <li><b>Retry:</b> xác định lỗi nào được retry, retry bao nhiêu lần, backoff ra sao và làm gì với dữ liệu lỗi kéo dài.</li>
+  <li><b>Thay đổi thứ tự:</b> nếu event cũ đến sau event mới, CDMS cần quy tắc xác định có bỏ qua hay vẫn lưu event lịch sử.</li>
+ </ul>
+ <div class="warn"><b>Đừng tự chốt một cách hiểu khi chưa xác nhận:</b> Đề không định nghĩa “new data” là bản ghi sản phẩm mới, phiên bản mới của sản phẩm, hay mỗi event thay đổi. Đây là khác biệt ảnh hưởng trực tiếp đến schema và logic deduplication.</div>
+</section>
+
+<section id="failure">
+ <h2>5. Yêu cầu chịu lỗi (Failure handling)</h2>
+ <p>Đề yêu cầu CDMS hoạt động đúng khi xảy ra lỗi ở bốn nơi: CDMS, Vietful, database và máy host CDC. Tài liệu không mô tả kịch bản chi tiết, vì vậy bảng dưới đây là cách diễn giải để biến yêu cầu thành test case.</p>
+ <table>
+  <thead><tr><th>Thành phần lỗi</th><th>Tình huống cần xem xét</th><th>Điều cần chứng minh</th></tr></thead>
+  <tbody>
+   <tr><td><b>CDMS</b></td><td>Process bị crash hoặc restart khi đang xử lý dữ liệu.</td><td>Dữ liệu chưa commit không bị ghi dở; dữ liệu đã commit không bị ghi trùng khi retry.</td></tr>
+   <tr><td><b>Vietful giả lập</b></td><td>API timeout, lỗi 5xx, không kết nối được.</td><td>Polling không làm hỏng toàn bộ lịch chạy; có retry hoặc cơ chế phục hồi phù hợp.</td></tr>
+   <tr><td><b>PostgreSQL</b></td><td>DB mất kết nối hoặc transaction thất bại.</td><td>Không xác nhận xử lý thành công khi chưa lưu bền vững; có thể xử lý lại an toàn.</td></tr>
+   <tr><td><b>Máy host CDC</b></td><td>Máy chạy callback client/CDC bị dừng hoặc mất kết nối.</td><td>Cần làm rõ vai trò CDC trong sơ đồ; dữ liệu có được gửi lại/bù lại sau khi hệ thống hoạt động không.</td></tr>
+  </tbody>
+ </table>
+ <p class="small">“CDC” xuất hiện trong cụm “machine hosting CDC” và “CDC Webhook API”, nhưng đề không giải thích chữ viết tắt này hoặc ranh giới thành phần cụ thể.</p>
+</section>
+
+<section id="evaluation">
+ <h2>6. Nhà tuyển dụng thực sự muốn đánh giá điều gì?</h2>
+ <p><span class="tag official">Theo mục Project Outcomes</span> Họ nói muốn thảo luận kỹ năng software engineer và cách ứng viên thiết kế, phát triển, kiểm thử sản phẩm. Vì vậy, không chỉ nhìn kết quả chạy được mà còn nhìn cách bạn lập luận và giải thích quyết định kỹ thuật.</p>
+ <table>
+  <thead><tr><th>Năng lực</th><th>Họ có thể quan sát qua bài làm</th></tr></thead>
+  <tbody>
+   <tr><td><b>System design</b></td><td>Phân tách các thành phần, luồng dữ liệu, trách nhiệm từng cơ chế ingestion và thiết kế database.</td></tr>
+   <tr><td><b>Data consistency</b></td><td>Giải thích cách định danh thay đổi, chống duplicate, xử lý đồng thời và transaction.</td></tr>
+   <tr><td><b>Reliability</b></td><td>Ứng xử khi service/API/database/machine lỗi; retry và phục hồi dữ liệu.</td></tr>
+   <tr><td><b>Backend engineering</b></td><td>Code có cấu trúc, xử lý lỗi, cấu hình, logging, migration và khả năng maintain.</td></tr>
+   <tr><td><b>Testing</b></td><td>Unit/integration test, concurrency test, spike-load test và cách đọc kết quả.</td></tr>
+   <tr><td><b>Engineering judgment</b></td><td>Biết giới hạn phạm vi prototype, nêu trade-off, giải thích thư viện và phần chưa hoàn thiện.</td></tr>
+   <tr><td><b>Communication</b></td><td>Demo, trình bày kiến trúc, giải thích quyết định và lessons learned; tài liệu tiếng Anh được khuyến khích.</td></tr>
+  </tbody>
+ </table>
+ <div class="note"><b>Điểm đáng chú ý:</b> Nhà tuyển dụng ghi rõ không chấp nhận code và tài liệu thiết kế do AI tạo; kết quả có thể bị từ chối mà không thảo luận thêm. Do đó, hãy dùng bản phân tích này để hiểu đề và tự xây dựng giải pháp. Bạn cần tự viết, hiểu và có khả năng bảo vệ mọi phần code/tài liệu khi được hỏi.</div>
+</section>
+
+<section id="questions">
+ <h2>7. Những điểm mơ hồ nên hỏi nhà tuyển dụng</h2>
+ <p>Đây là các câu hỏi có ảnh hưởng lớn đến phạm vi và cách thiết kế. Nên xác nhận trước khi triển khai sâu.</p>
+ <ol>
+  <li><b>Định nghĩa “change”:</b> Một thay đổi được định danh như thế nào? API nguồn có cung cấp event ID, version hoặc updated timestamp không? Nếu không, tiêu chí xác định hai payload là cùng một thay đổi là gì?</li>
+  <li><b>Chính sách lưu lịch sử:</b> “No old data” có nghĩa không lưu snapshot cũ, hay chỉ không lưu lại cùng một event? Khi sản phẩm thay đổi nhiều lần, có cần lưu từng phiên bản thay đổi không?</li>
+  <li><b>Exactly once giữa ba nguồn:</b> Nếu cùng một thay đổi đến qua polling, webhook và Excel, hệ thống có cần nhận diện đó là cùng một thay đổi không?</li>
+  <li><b>Webhook contract:</b> Payload, authentication, retry policy và phản hồi mong đợi của webhook là gì?</li>
+  <li><b>Excel contract:</b> Có file mẫu/schema cột, quy tắc validate, giới hạn dung lượng và cách báo lỗi từng dòng không?</li>
+  <li><b>Polling:</b> Tần suất/schedule do ai cấu hình? Có yêu cầu lấy dữ liệu theo incremental cursor hoặc pagination không?</li>
+  <li><b>CDC là gì:</b> “CDC Webhook API” và “machine hosting CDC” chỉ thành phần nào? Đây là một client giả lập hay một service riêng?</li>
+  <li><b>Failure recovery:</b> Có cần bảo đảm không mất dữ liệu khi nguồn gửi không thể kết nối trong một khoảng thời gian? Cơ chế replay/backfill được kỳ vọng đến mức nào?</li>
+  <li><b>Spike-load target:</b> Có workload mục tiêu không (records/second, concurrent requests, thời lượng spike, kích thước batch)? Nếu không, ứng viên có thể tự đề xuất benchmark hay không?</li>
+  <li><b>Phạm vi Vietful emulator:</b> Những endpoint Products nào bắt buộc mô phỏng? Có cần mô phỏng authentication, pagination và cập nhật sản phẩm không?</li>
+ </ol>
+ <div class="warn">Nếu không nhận được câu trả lời, hãy ghi rõ assumption trong README/design document và giải thích vì sao chọn assumption đó. Đừng trình bày giả định của mình như thể đó là yêu cầu chính thức.</div>
+</section>
+
+<section id="deliverables">
+ <h2>8. Sản phẩm cần bàn giao</h2>
+ <p><span class="tag official">Theo Project Outcomes – trang 2</span></p>
+ <ul>
+  <li><b>Working prototype:</b> chương trình chạy được và có thể trình diễn.</li>
+  <li><b>Git code:</b> mã nguồn được quản lý trong Git.</li>
+  <li><b>Documents in Markdown:</b> tài liệu dự án viết bằng Markdown.</li>
+  <li><b>Demo và giải thích:</b> trình bày cách prototype hoạt động và giải thích thiết kế.</li>
+  <li><b>Lessons learned:</b> nêu những điều học được trong quá trình thực hiện.</li>
+  <li><b>Implementation status:</b> ghi rõ tính năng nào đã cân nhắc, đã triển khai và chưa hoàn thành.</li>
+  <li><b>Open-source disclosure:</b> giải thích các thư viện và đoạn code mã nguồn mở đã sử dụng.</li>
+  <li><b>English documentation:</b> cố gắng cung cấp tài liệu bằng tiếng Anh (best effort).</li>
+ </ul>
+ <h3>Gợi ý cấu trúc tài liệu bàn giao</h3>
+ <pre>project/
+├── README.md                 # Tổng quan, cách chạy, demo
+├── docs/
+│   ├── requirements.md       # Phạm vi và assumptions
+│   ├── architecture.md       # Kiến trúc và luồng dữ liệu
+│   ├── data-model.md         # Schema và quy tắc định danh change
+│   ├── failure-handling.md   # Retry, recovery, failure scenarios
+│   ├── testing.md            # Test plan và kết quả benchmark
+│   └── lessons-learned.md    # Bài học và giới hạn
+├── src/
+├── tests/
+├── scripts/
+└── compose.yaml              # Containerized environment</pre>
+ <p class="small">Đây là cấu trúc gợi ý, không phải cấu trúc thư mục bắt buộc trong đề.</p>
+</section>
+
+<section id="plan">
+ <h2>9. Cách chia nhỏ bài test để triển khai</h2>
+ <p><span class="tag infer">Đề xuất triển khai</span> Một trình tự hợp lý để giảm rủi ro là làm rõ semantics của change trước, sau đó mới xây các nguồn ingestion.</p>
+ <ol>
+  <li><b>Chốt domain và assumptions:</b> định nghĩa product, change/event, khóa chống trùng và quy tắc dữ liệu cũ/mới.</li>
+  <li><b>Xây Inventory Emulator:</b> API product tối thiểu, dữ liệu Faker, khả năng tạo/cập nhật sản phẩm để sinh thay đổi.</li>
+  <li><b>Xây lõi CDMS:</b> một pipeline xử lý chung cho dữ liệu đến từ các nguồn, validate, normalize, deduplicate và persist.</li>
+  <li><b>Tích hợp ba adapter:</b> scheduled polling, webhook endpoint và Excel upload; tránh viết ba bộ logic lưu dữ liệu độc lập.</li>
+  <li><b>Chứng minh tính đúng:</b> test duplicate, concurrent insert, retry sau timeout, crash/restart và DB unavailable.</li>
+  <li><b>Đóng gói và benchmark:</b> containerize, tạo spike workload có thể tái lập, đo throughput/latency/error rate và kiểm tra số change thực tế đã lưu.</li>
+  <li><b>Chuẩn bị demo:</b> trình bày happy path, duplicate path, failure recovery, kết quả test và phần còn thiếu.</li>
+ </ol>
+ <div class="note"><b>Tiêu chí quan trọng:</b> Có thể chứng minh bằng test rằng gửi lặp cùng một change nhiều lần hoặc gửi đồng thời vẫn không tạo duplicate trong database. Đây là bằng chứng trực tiếp cho yêu cầu trung tâm của đề.</div>
+</section>
+
+<section id="conclusion">
+ <h2>10. Kết luận: độ khó và trọng tâm</h2>
+ <p>Độ khó không nằm ở việc tạo REST API hay upload Excel. Phần thử thách là định nghĩa chính xác một “change”, xử lý cùng một change xuất hiện qua nhiều nguồn, tránh race condition và đảm bảo dữ liệu không bị mất/trùng khi có lỗi.</p>
+ <table>
+  <thead><tr><th>Mức ưu tiên</th><th>Chủ đề</th><th>Lý do</th></tr></thead>
+  <tbody>
+   <tr><td><b>Rất cao</b></td><td>Change identity, idempotency, exactly-once effect</td><td>Đây là yêu cầu nổi bật và là trung tâm của CDMS.</td></tr>
+   <tr><td><b>Rất cao</b></td><td>Concurrency và failure handling</td><td>Đề yêu cầu rõ ràng về đồng thời và lỗi ở nhiều thành phần.</td></tr>
+   <tr><td><b>Cao</b></td><td>Ba cơ chế ingestion</td><td>Là phạm vi chức năng cốt lõi được mô tả trong sơ đồ.</td></tr>
+   <tr><td><b>Cao</b></td><td>Spike-load testing</td><td>Đề yêu cầu kiểm thử tải đột biến, không chỉ test chức năng.</td></tr>
+   <tr><td><b>Vừa</b></td><td>Inventory emulator, Excel, container</td><td>Cần đủ dùng để demo và kiểm chứng pipeline.</td></tr>
+   <tr><td><b>Vừa</b></td><td>UI</td><td>Không bắt buộc; đề chỉ nói “if have”.</td></tr>
+  </tbody>
+ </table>
+ <p><b>Thông điệp cuối:</b> Hãy xem đây là một bài kiểm tra tư duy engineering về data consistency và reliability, không phải cuộc thi xây thật nhiều tính năng. Một prototype nhỏ nhưng có thiết kế rõ ràng, test được các tình huống lỗi và giải thích được trade-off sẽ thể hiện đúng những năng lực mà đề đang muốn thảo luận.</p>
+</section>
+<footer>Phân tích dựa trên tài liệu “Job Test: Change Data Management Service Project at kSynerX”, Version 2.2, 2 trang. Các phần gắn nhãn “Đề xuất” hoặc “Diễn giải” là phân tích, không phải nguyên văn yêu cầu của nhà tuyển dụng.</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CDMS – Requirements & Project Plan</title>
+<style>
+:root{--bg:#f4f6fa;--paper:#fff;--ink:#192438;--muted:#5c687b;--line:#e1e7f0;--blue:#2457d6;--bluebg:#edf3ff;--amber:#fff5dc;--green:#eaf7f0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.68 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+header{background:linear-gradient(130deg,#14264a,#2457d6);color:white;padding:48px 22px}header>div,main{max-width:1020px;margin:auto}h1{font-size:clamp(28px,5vw,42px);line-height:1.15;margin:12px 0}header p{color:#e5ecff;max-width:850px}.eyebrow{font-size:12px;letter-spacing:.13em;text-transform:uppercase}
+main{padding:25px 18px 65px}nav,section{background:white;border:1px solid var(--line);border-radius:14px;padding:22px;margin:16px 0}nav a{color:var(--blue);text-decoration:none;display:inline-block;margin:4px 12px 4px 0;font-size:13px}
+h2{font-size:23px;line-height:1.3;margin:0 0 12px}h3{font-size:17px;margin:20px 0 7px}p{margin:8px 0}.muted,small{color:var(--muted)}
+.tag{font-size:11px;font-weight:700;border-radius:5px;padding:2px 7px;margin-right:5px}.src{background:var(--bluebg);color:var(--blue)}.ana{background:var(--amber);color:#885b00}
+.callout,.warn{padding:13px 16px;border-radius:8px;margin:13px 0}.callout{background:var(--bluebg);border-left:4px solid var(--blue)}.warn{background:var(--amber);border-left:4px solid #d49a25}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:11px}.tile{border:1px solid var(--line);border-radius:10px;padding:13px;background:#fcfdff}.tile b{display:block}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:13px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#f0f3f8}
+li{margin:5px 0}ul,ol{padding-left:22px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#111a2a;color:#e8eef9;padding:15px;border-radius:9px;font-size:12px}
+.phase{border:1px solid var(--line);border-radius:10px;margin:12px 0;overflow:hidden}.phase h3{margin:0;background:#f0f3f8;padding:11px 14px}.phase div{padding:12px 15px}.duration{float:right;font-size:12px;color:var(--muted)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+@media(max-width:650px){section,nav{padding:16px}table{display:block;overflow-x:auto}}
+@media print{body{background:white}header{print-color-adjust:exact}section,nav{break-inside:avoid}}
+</style></head><body>
+<header><div><div class="eyebrow">Job Test Analysis & Execution Plan</div>
+<h1>Change Data Management Service</h1>
+<p>Phân tích Functional Requirements, Non-Functional Requirements, kế hoạch triển khai, bộ documents và cách chuẩn bị phỏng vấn Requirement & Technical.</p>
+<p>kSynerX · Job Test Version 2.2 · Tài liệu làm việc bằng tiếng Việt</p></div></header>
+<main>
+<nav><b>Mục lục</b><br>
+<a href="#summary">Tổng quan</a><a href="#scope">Scope & assumptions</a><a href="#fr">Functional</a><a href="#nfr">Non-functional</a><a href="#constraints">Constraints</a><a href="#criteria">Acceptance criteria</a><a href="#design">Architecture</a><a href="#docs">Documents</a><a href="#plan">Project plan</a><a href="#test">Testing</a><a href="#interview">Interview</a><a href="#questions">Questions</a><a href="#done">Checklist</a></nav>
+
+<section id="summary"><h2>1. Tóm tắt bài toán</h2>
+<p><span class="tag src">Theo đề gốc</span> Mục tiêu là xây prototype của Change Data Management Service (CDMS), tập trung vào dữ liệu sản phẩm tồn kho. CDMS nhận dữ liệu qua ba cơ chế: truy vấn theo lịch, webhook callback và upload Excel qua REST API; sau đó chỉ lưu những thay đổi mới vào PostgreSQL.</p>
+<div class="grid">
+<div class="tile"><b>Inventory emulator</b>Giả lập Vietful Inventory Service với một tập tính năng giới hạn.</div>
+<div class="tile"><b>Three ingestion channels</b>Scheduled polling, webhook callback, Excel upload.</div>
+<div class="tile"><b>Change database</b>PostgreSQL; tránh lưu dữ liệu cũ/trùng theo semantics cần làm rõ.</div>
+<div class="tile"><b>Reliability & load</b>Exactly-once update, xử lý failure, spike-load và concurrent processing tests.</div>
+</div>
+<div class="callout"><b>Trọng tâm:</b> Cùng một thay đổi có thể được gửi lại, đến từ nhiều nguồn hoặc được xử lý đồng thời, nhưng không được tạo hiệu ứng ghi trùng. Khi một thành phần lỗi, hệ thống phải có hành vi phục hồi đúng.</div>
+<p><span class="tag src">Deliverables trong đề</span> Working prototype, Git code, Markdown documents, demo/explanation, lessons learned, trạng thái feature đã cân nhắc/đã làm/chưa xong, và giải thích open-source libraries/code đã sử dụng. Tài liệu tiếng Anh được khuyến khích theo mức “best effort”.</p>
+</section>
+
+<section id="scope"><h2>2. Scope, thuật ngữ và assumptions</h2>
+<h3>2.1 Phạm vi được nêu</h3><ul>
+<li>Emulate Vietful Inventory Service dựa trên API documentation được chỉ định, nhưng chỉ cần limited features.</li>
+<li>Trọng tâm dữ liệu là Products API: sản phẩm mới và thay đổi của sản phẩm hiện có.</li>
+<li>CDMS hỗ trợ scheduled intervals, webhook callbacks và Excel upload qua REST API.</li>
+<li>Faker được đề cập để tạo dữ liệu giả.</li></ul>
+<h3>2.2 Các điểm chưa được định nghĩa trong đề</h3>
+<table><tr><th>Điểm mơ hồ</th><th>Vì sao quan trọng</th><th>Assumption tạm thời / việc cần làm</th></tr>
+<tr><td>Change identity</td><td>Không biết event ID, version hay timestamp nào định danh một change.</td><td>Khảo sát Products API trước; chưa chốt unique key cho đến khi rõ semantics.</td></tr>
+<tr><td>“No old data”</td><td>Có thể là không lưu snapshot cũ hoặc không lưu event đã xử lý/trùng.</td><td>Hỏi rõ có cần lưu lịch sử các lần update hay chỉ lưu trạng thái mới.</td></tr>
+<tr><td>Exactly once</td><td>Exactly-once delivery khác với exactly-once database effect.</td><td>Đặt mục tiêu hiệu ứng ghi DB không duplicate; mô tả giới hạn bảo đảm.</td></tr>
+<tr><td>Polling</td><td>Chưa nêu interval, pagination, cursor, overlap.</td><td>Kiểm tra API; schedule cấu hình được trong prototype.</td></tr>
+<tr><td>Webhook</td><td>Chưa nêu payload, auth, retry, acknowledgement.</td><td>Định nghĩa contract và đánh dấu assumption nếu chưa có spec.</td></tr>
+<tr><td>Excel</td><td>Chưa có template, cột, size limit, validation rules.</td><td>Đề xuất file mẫu và quy tắc báo lỗi theo dòng.</td></tr>
+<tr><td>CDC</td><td>“CDC Webhook API” và “machine hosting CDC” chưa giải thích.</td><td>Hỏi nhà tuyển dụng, không tự mặc định CDC là CDMS.</td></tr>
+<tr><td>Spike target</td><td>Không có RPS, concurrency, duration, batch size.</td><td>Tự đề xuất workload benchmark và ghi rõ đó không phải SLA chính thức.</td></tr></table>
+<div class="warn"><b>Quan trọng:</b> Tách biệt requirement gốc và assumption của ứng viên. Nếu chưa được xác nhận, ghi rõ trạng thái pending confirmation trong requirements document.</div>
+</section>
+
+<section id="fr"><h2>3. Functional Requirements (FR) – Hệ thống phải làm gì?</h2>
+<p><span class="tag src">Theo đề</span> FR dưới đây phản ánh chức năng được mô tả. Các chi tiết acceptance là cách cụ thể hóa để triển khai và test, không phải toàn bộ đều được đề quy định.</p>
+<table><tr><th>ID</th><th>Chức năng</th><th>Diễn giải</th><th>Ưu tiên</th></tr>
+<tr><td>FR-01</td><td>Inventory emulator</td><td>Giả lập API inventory Vietful với product endpoints cần thiết; dùng Faker để tạo dữ liệu giả.</td><td>Must</td></tr>
+<tr><td>FR-02</td><td>Product data scope</td><td>Hỗ trợ tình huống sản phẩm mới và sản phẩm hiện hữu có thay đổi.</td><td>Must</td></tr>
+<tr><td>FR-03</td><td>Scheduled polling</td><td>CDMS chủ động gọi inventory API theo interval/schedule cấu hình trước.</td><td>Must</td></tr>
+<tr><td>FR-04</td><td>Webhook ingestion</td><td>CDMS cung cấp Webhook API nhận dữ liệu được callback client đẩy vào.</td><td>Must</td></tr>
+<tr><td>FR-05</td><td>Excel ingestion</td><td>CDMS cung cấp REST API nhận file Excel và xử lý product data.</td><td>Must</td></tr>
+<tr><td>FR-06</td><td>Change detection</td><td>Phân biệt change mới với change đã nhận/đã lưu; cần định nghĩa change identity.</td><td>Core – cần chốt semantics</td></tr>
+<tr><td>FR-07</td><td>Persist changes</td><td>Lưu change data vào PostgreSQL, không tạo dữ liệu duplicate/old trái với semantics đã thống nhất.</td><td>Must</td></tr>
+<tr><td>FR-08</td><td>Exactly-once update effect</td><td>Retry, nhiều nguồn hoặc worker đồng thời không tạo hiệu ứng ghi trùng.</td><td>Must</td></tr>
+<tr><td>FR-09</td><td>Failure handling</td><td>Hoạt động đúng khi CDMS, Vietful, database hoặc máy host CDC gặp lỗi.</td><td>Must</td></tr>
+<tr><td>FR-10</td><td>Configuration</td><td>Sơ đồ có đề cập connection và schedules; hình thức UI/config cụ thể chưa được quy định.</td><td>Scope cần làm rõ</td></tr></table>
+<h3>Use cases nên mô tả trong requirement doc</h3>
+<ol><li><b>UC-01 Poll inventory:</b> đến lịch, CDMS gọi API, lấy dữ liệu và đưa vào pipeline.</li>
+<li><b>UC-02 Receive webhook:</b> callback client gửi payload, CDMS validate, xử lý và phản hồi.</li>
+<li><b>UC-03 Import Excel:</b> client upload file, CDMS parse, validate và xử lý records.</li>
+<li><b>UC-04 Deduplicate:</b> cùng change đến lại hoặc từ nhiều nguồn; chỉ một hiệu ứng lưu trữ.</li>
+<li><b>UC-05 Recover:</b> lỗi trước/sau DB commit; retry/replay không làm mất hoặc nhân đôi dữ liệu.</li></ol>
+<div class="warn"><b>Thiết kế trước khi code:</b> Product ID định danh sản phẩm, không nhất thiết định danh từng change. Nếu chỉ unique theo product_id, lần update hợp lệ thứ hai có thể bị coi nhầm là duplicate.</div>
+</section>
+
+<section id="nfr"><h2>4. Non-Functional Requirements (NFR) – Hệ thống phải vận hành thế nào?</h2>
+<p>Đề không đưa ngưỡng định lượng. Những tiêu chí đo lường dưới đây là cách đề xuất để chứng minh NFR, không phải SLA nhà tuyển dụng đã cam kết.</p>
+<table><tr><th>ID</th><th>Quality attribute</th><th>Căn cứ trong đề</th><th>Cách kiểm chứng đề xuất</th></tr>
+<tr><td>NFR-01</td><td>Correctness / consistency</td><td>Exactly once; không old/duplicate data.</td><td>Test duplicate, cross-channel, concurrent insert; so expected unique changes với DB rows.</td></tr>
+<tr><td>NFR-02</td><td>Reliability</td><td>Yêu cầu xử lý khi CDMS, Vietful, DB, host CDC lỗi.</td><td>Fault injection: timeout, DB down, process restart, client unavailable.</td></tr>
+<tr><td>NFR-03</td><td>Concurrency</td><td>Test concurrent data processing mechanisms.</td><td>Nhiều request/worker cùng xử lý; không duplicate, lost data hoặc deadlock.</td></tr>
+<tr><td>NFR-04</td><td>Performance under spike</td><td>Test under spike loads.</td><td>Đo throughput, p50/p95/p99 latency, error rate, CPU/RAM và correctness.</td></tr>
+<tr><td>NFR-05</td><td>Deployability</td><td>Containerized environment.</td><td>Khởi chạy lặp lại từ container config; có hướng dẫn config/migration.</td></tr>
+<tr><td>NFR-06</td><td>Single-machine operation</td><td>CDMS should run with a single machine.</td><td>Chứng minh prototype chạy trên một host, không cần distributed cluster.</td></tr>
+<tr><td>NFR-07</td><td>Maintainability</td><td>Đánh giá software engineering skills; yêu cầu code và documents.</td><td>Module boundaries, readable code, logs, migrations, clear error handling.</td></tr>
+<tr><td>NFR-08</td><td>Testability / observability</td><td>Phải demo, giải thích và kiểm thử prototype.</td><td>Test commands, logs, metrics/report đủ để tái hiện và giải thích.</td></tr></table>
+<p><b>Không tự bịa SLO:</b> Không ghi 1.000 RPS hay p95 dưới 100 ms như yêu cầu chính thức nếu đề không nêu. Hãy công bố benchmark profile do mình chọn, môi trường test và kết quả đo.</p>
+</section>
+
+<section id="constraints"><h2>5. Technical constraints và những gì không bắt buộc</h2>
+<table><tr><th>Hạng mục</th><th>Trạng thái</th><th>Ý nghĩa</th></tr>
+<tr><td>Backend language</td><td><b>Bắt buộc chọn một</b></td><td>Python, Go hoặc Java.</td></tr>
+<tr><td>Database</td><td><b>Bắt buộc</b></td><td>PostgreSQL.</td></tr>
+<tr><td>Deployment</td><td><b>Bắt buộc</b></td><td>Containerized environment.</td></tr>
+<tr><td>Topology</td><td><b>Bắt buộc</b></td><td>CDMS chạy trên một machine.</td></tr>
+<tr><td>Frontend/UI</td><td><b>Tùy chọn</b></td><td>“Except UI (if have)” – không bắt buộc làm frontend.</td></tr>
+<tr><td>Framework</td><td><b>Tự chọn</b></td><td>Đề không bắt buộc Gin, Spring, FastAPI...</td></tr>
+<tr><td>Redis/Kafka/RabbitMQ</td><td><b>Không được chỉ định</b></td><td>Chỉ thêm nếu có use case và giải thích được trade-off.</td></tr>
+<tr><td>Microservices</td><td><b>Không được yêu cầu</b></td><td>Không cần tách distributed services chỉ để làm bài.</td></tr></table>
+<div class="callout"><b>Stack gợi ý nếu chọn Go:</b> Go + Gin hoặc net/http + pgx + PostgreSQL + Docker Compose. OpenAPI/Swagger để demo API; k6 có thể dùng benchmark. Đây là đề xuất, không phải stack bắt buộc.</div>
+</section>
+
+<section id="criteria"><h2>6. Acceptance Criteria – Điều kiện nghiệm thu đề xuất</h2>
+<p>Đề không có acceptance criteria chi tiết. Dùng bảng này làm testable checklist và xác nhận lại những điểm phụ thuộc semantics.</p>
+<table><tr><th>ID</th><th>Given / When</th><th>Expected result</th></tr>
+<tr><td>AC-01</td><td>Inventory có product mới, polling chạy.</td><td>CDMS nhận và lưu change mới theo rule đã định nghĩa.</td></tr>
+<tr><td>AC-02</td><td>Callback client gửi payload hợp lệ.</td><td>Webhook validate, chuyển pipeline và phản hồi theo contract.</td></tr>
+<tr><td>AC-03</td><td>REST client upload Excel hợp lệ.</td><td>File parse được; records hợp lệ được xử lý; có kết quả import.</td></tr>
+<tr><td>AC-04</td><td>Cùng change được gửi lại nhiều lần.</td><td>Chỉ một change record/effect được lưu.</td></tr>
+<tr><td>AC-05</td><td>Cùng change đến đồng thời từ nhiều worker/kênh.</td><td>Database constraint/transaction bảo vệ invariant; không duplicate.</td></tr>
+<tr><td>AC-06</td><td>DB lỗi trước commit.</td><td>Không báo thành công; retry sau phục hồi không làm mất change.</td></tr>
+<tr><td>AC-07</td><td>DB commit thành công nhưng response bị mất.</td><td>Client retry không tạo duplicate.</td></tr>
+<tr><td>AC-08</td><td>CDMS restart giữa batch.</td><td>Dữ liệu đã commit không bị ghi lại; phần chưa commit có thể xử lý lại theo policy.</td></tr>
+<tr><td>AC-09</td><td>Inventory API timeout.</td><td>Polling ghi nhận lỗi; không phá dữ liệu đã lưu; có retry/next-run behavior.</td></tr>
+<tr><td>AC-10</td><td>Spike/concurrent workload chạy.</td><td>Có benchmark report và đối chiếu số change unique với DB.</td></tr></table>
+</section>
+
+<section id="design"><h2>7. Kiến trúc và luồng xử lý đề xuất</h2>
+<p>Ba đầu vào nên là ba adapter riêng nhưng dùng chung một processing pipeline, tránh ba nơi tự implement deduplication khác nhau.</p>
+<div class="grid"><div class="tile"><b>Scheduled Poller</b>Gọi Inventory API theo lịch, đọc pagination/cursor theo khả năng API.</div><div class="tile"><b>Webhook Handler</b>Nhận callback payload từ client.</div><div class="tile"><b>Excel Handler</b>Nhận file, parse và validate rows.</div></div>
+<p style="text-align:center;color:#2457d6;font-weight:bold">↓ Normalize to common change model ↓</p>
+<div class="grid"><div class="tile"><b>Validation</b>Schema, field bắt buộc, kiểu dữ liệu.</div><div class="tile"><b>Identity & idempotency</b>Đọc/tạo change identity, nhận diện duplicate.</div><div class="tile"><b>Persistence</b>PostgreSQL transaction + unique constraint.</div><div class="tile"><b>Result & observability</b>Accepted / duplicate / failed, logs và metrics.</div></div>
+<h3>Những quyết định cần giải thích trong technical interview</h3><ul>
+<li>Adapter chỉ nhận/chuyển đổi dữ liệu; logic change dùng chung.</li>
+<li>Không chỉ SELECT kiểm tra trước INSERT; concurrency cần được bảo vệ ở database.</li>
+<li>Transaction boundary phải định nghĩa lúc nào change được xem là processed.</li>
+<li>Retry phải an toàn; phân biệt transient error và permanent/data error.</li>
+<li>Chỉ thêm queue/cache/lock khi có vấn đề cụ thể và giải thích được lý do.</li></ul>
+<div class="warn">Chưa chốt schema cuối cùng nếu chưa biết source có event ID/version/timestamp và “old data” được định nghĩa thế nào.</div>
+</section>
+
+<section id="docs"><h2>8. Documents cần chuẩn bị</h2>
+<p><span class="tag src">Theo đề</span> Markdown documents được yêu cầu. Các tài liệu dưới đây là bộ đề xuất để reviewer hiểu dự án và giúp bạn chuẩn bị interview.</p>
+<table><tr><th>File</th><th>Nội dung</th><th>Mục đích</th><th>Khi nào</th></tr>
+<tr><td><b>README.md</b></td><td>Problem, features, architecture overview, prerequisites, run/test/demo.</td><td>Điểm vào của reviewer.</td><td>Khởi tạo sớm, hoàn thiện cuối.</td></tr>
+<tr><td><b>docs/requirements.md</b></td><td>Problem statement, scope, FR/NFR, actors, use cases, assumptions, out-of-scope, open questions.</td><td>Requirement interview.</td><td>Trước code sâu.</td></tr>
+<tr><td><b>docs/architecture.md</b></td><td>Context/component diagrams, data flow, boundaries, decisions, trade-offs.</td><td>System design interview.</td><td>Sau baseline requirements.</td></tr>
+<tr><td><b>docs/data-model.md</b></td><td>Entities, schema, keys/indexes, change identity, uniqueness, transaction.</td><td>Exactly-once và consistency.</td><td>Trước persistence.</td></tr>
+<tr><td><b>docs/api-spec.md</b></td><td>Endpoint, request/response, validation, errors, webhook contract, Excel format.</td><td>Integration và demo.</td><td>Khi chốt API.</td></tr>
+<tr><td><b>docs/failure-handling.md</b></td><td>Failure matrix, retry, timeout, restart, recovery, duplicate-after-retry.</td><td>Reliability discussion.</td><td>Trước failure tests.</td></tr>
+<tr><td><b>docs/testing.md</b></td><td>Test strategy, test cases, concurrency, fault injection, spike profile.</td><td>Chứng minh correctness.</td><td>Viết sớm, cập nhật liên tục.</td></tr>
+<tr><td><b>docs/benchmark-report.md</b></td><td>Machine specs, dataset, workload, throughput, p50/p95/p99, errors, correctness.</td><td>Giải thích hiệu năng.</td><td>Sau benchmark.</td></tr>
+<tr><td><b>docs/decisions.md</b></td><td>ADR: language, framework, identity, locking, retry, queue/no queue.</td><td>Giải thích why/trade-off.</td><td>Trong quá trình làm.</td></tr>
+<tr><td><b>docs/lessons-learned.md</b></td><td>Điều học được, vấn đề gặp, điều sẽ đổi, limitations.</td><td>Deliverable được nêu rõ.</td><td>Cuối project.</td></tr>
+<tr><td><b>docs/feature-status.md</b></td><td>Implemented / partial / not implemented / rationale.</td><td>Deliverable được nêu rõ.</td><td>Cập nhật liên tục.</td></tr>
+<tr><td><b>docs/third-party.md</b></td><td>Library, version, purpose, license, usage; open-source code reused.</td><td>Disclosure được yêu cầu.</td><td>Mỗi lần thêm dependency.</td></tr></table>
+<h3>Repository layout tham khảo nếu chọn Go</h3>
+<pre>cdms/
+├── README.md
+├── go.mod
+├── cmd/
+│   ├── cdms/
+│   └── inventory-emulator/
+├── internal/
+│   ├── ingestion/{polling,webhook,excel}/
+│   ├── change/
+│   ├── persistence/
+│   └── config/
+├── migrations/
+├── api/openapi.yaml
+├── docs/
+│   ├── requirements.md
+│   ├── architecture.md
+│   ├── data-model.md
+│   ├── api-spec.md
+│   ├── failure-handling.md
+│   ├── testing.md
+│   ├── benchmark-report.md
+│   ├── decisions.md
+│   ├── lessons-learned.md
+│   ├── feature-status.md
+│   └── third-party.md
+├── tests/  testdata/  scripts/
+└── compose.yaml</pre>
+<p class="muted">Layout gợi ý, không phải cấu trúc bắt buộc.</p>
+</section>
+
+<section id="plan"><h2>9. Project plan – Chia phase và đầu ra</h2>
+<p>Ước lượng khoảng 7–10 ngày làm việc tập trung. Đây là estimate để lập kế hoạch, không phải deadline trong đề.</p>
+<div class="phase"><h3>Phase 0 – Requirement discovery <span class="duration">0.5–1 ngày</span></h3><div><b>Tasks</b><ul><li>Trích FR/NFR/constraints/deliverables.</li><li>Đọc Products API: endpoint, payload, pagination, timestamp/version nếu có.</li><li>Ghi assumptions/open questions; làm rõ change identity, old data, CDC.</li><li>Chọn language và xác định MVP/out-of-scope.</li></ul><b>Output:</b> requirements.md, feature-status.md bản đầu, decisions.md bản đầu.<br><b>Exit:</b> Có baseline; assumptions không bị trình bày như facts.</div></div>
+<div class="phase"><h3>Phase 1 – System & data design <span class="duration">0.5–1 ngày</span></h3><div><b>Tasks</b><ul><li>Vẽ context/component/data-flow ba nguồn.</li><li>Thiết kế common change model và change identity.</li><li>Thiết kế PostgreSQL schema, unique constraint, transaction boundary.</li><li>Định nghĩa API/webhook/Excel contracts và failure policy.</li></ul><b>Output:</b> architecture.md, data-model.md, api-spec.md, failure-handling.md.<br><b>Exit:</b> Có thể giải thích data đi đâu và tại sao không duplicate.</div></div>
+<div class="phase"><h3>Phase 2 – Foundation & inventory emulator <span class="duration">1 ngày</span></h3><div><b>Tasks</b><ul><li>Project config, logging, health endpoint, migrations.</li><li>Docker Compose cho CDMS và PostgreSQL.</li><li>Inventory emulator cho product scope; Faker fixtures và thao tác tạo/update product.</li></ul><b>Output:</b> môi trường chạy được, README setup, third-party.md.<br><b>Exit:</b> Dựng môi trường lặp lại được; emulator trả product data.</div></div>
+<div class="phase"><h3>Phase 3 – Core change pipeline <span class="duration">1–2 ngày</span></h3><div><b>Tasks</b><ul><li>Normalize về common model.</li><li>Implement identity/idempotency theo semantics đã chốt.</li><li>PostgreSQL transaction + database-level uniqueness.</li><li>Unit/integration tests: new, duplicate, update khác nhau, concurrent insert.</li></ul><b>Output:</b> core code, data-model/decisions/testing docs cập nhật.<br><b>Exit:</b> Test chứng minh cùng change không tạo thêm effect.</div></div>
+<div class="phase"><h3>Phase 4 – Three ingestion mechanisms <span class="duration">1–2 ngày</span></h3><div><b>Tasks</b><ul><li>Scheduled polling.</li><li>Webhook endpoint.</li><li>Excel upload, parser, row validation và import result.</li><li>Ba adapter gọi chung pipeline; cross-channel duplicate test.</li></ul><b>Output:</b> API spec, demo guide, feature status cập nhật.<br><b>Exit:</b> Demo được ba cách ingest và kiểm tra DB.</div></div>
+<div class="phase"><h3>Phase 5 – Reliability & recovery <span class="duration">1–2 ngày</span></h3><div><b>Tasks</b><ul><li>Timeout, bounded retry/backoff cho lỗi tạm thời.</li><li>Test DB unavailable, inventory timeout, process restart, response lost after commit.</li><li>Định nghĩa batch/row failure và không ack thành công trước persist.</li><li>Verify retry an toàn và recovery behavior.</li></ul><b>Output:</b> failure-handling.md và test report.<br><b>Exit:</b> Failure matrix có kết quả và giới hạn rõ ràng.</div></div>
+<div class="phase"><h3>Phase 6 – Spike & concurrency benchmark <span class="duration">1 ngày</span></h3><div><b>Tasks</b><ul><li>Định nghĩa baseline/spike workload.</li><li>Đo throughput, latency percentiles, error rate, CPU/RAM, DB.</li><li>Đối chiếu expected unique changes với rows thực tế.</li><li>Tìm bottleneck, tối ưu có căn cứ và chạy lại nếu còn thời gian.</li></ul><b>Output:</b> benchmark-report.md, testing.md.<br><b>Exit:</b> Benchmark tái lập được, có cả hiệu năng lẫn correctness.</div></div>
+<div class="phase"><h3>Phase 7 – Final review & interview rehearsal <span class="duration">1 ngày</span></h3><div><b>Tasks</b><ul><li>Review code, migrations, config, startup và error handling.</li><li>Hoàn thiện README, feature status, third-party, lessons learned.</li><li>Chuẩn bị demo 5–10 phút, sơ đồ và câu trả lời requirement/technical.</li><li>Thử để người khác clone và chạy theo README.</li></ul><b>Output:</b> bộ bàn giao hoàn chỉnh.<br><b>Exit:</b> Có thể demo, giải thích và bảo vệ mọi quyết định.</div></div>
+<div class="callout"><b>Nếu deadline ngắn:</b> Cắt UI và tính năng phụ trước. Không cắt change identity, database correctness, concurrency/failure tests và requirements/architecture documents.</div>
+</section>
+
+<section id="test"><h2>10. Testing strategy</h2>
+<table><tr><th>Test layer</th><th>Phạm vi</th><th>Ví dụ</th></tr>
+<tr><td>Unit</td><td>Identity, validation, normalization, Excel parser.</td><td>Payload invalid; change key ổn định.</td></tr>
+<tr><td>Integration</td><td>PostgreSQL, handlers, migrations.</td><td>Insert, unique conflict, transaction rollback.</td></tr>
+<tr><td>Cross-channel</td><td>Polling + webhook + Excel.</td><td>Cùng change qua các nguồn chỉ một effect.</td></tr>
+<tr><td>Concurrency</td><td>Nhiều request/worker đồng thời.</td><td>Race, duplicate, deadlock, lost update.</td></tr>
+<tr><td>Fault injection</td><td>DB/API/process/client.</td><td>Timeout, DB down, crash/restart, lost response.</td></tr>
+<tr><td>Spike/load</td><td>Throughput và ổn định.</td><td>Baseline → spike → recovery; latency/errors/resources.</td></tr></table>
+<h3>Benchmark report tối thiểu</h3><ul><li>Machine specs, container limits và PostgreSQL config.</li><li>Dataset size, payload size, batch size, số nguồn.</li><li>Concurrency, ramp-up, spike duration.</li><li>Throughput records/s, p50/p95/p99, error rate.</li><li>Số records input, số change unique kỳ vọng, số rows lưu, duplicate bị loại.</li><li>Bottleneck, giới hạn và điều kiện test.</li></ul>
+<div class="warn">Throughput cao nhưng có duplicate/missing changes vẫn là thất bại với mục tiêu cốt lõi.</div>
+</section>
+
+<section id="interview"><h2>11. Chuẩn bị phỏng vấn Requirement & Technical</h2>
+<p>Chuẩn bị hai lớp: <b>“Tôi hiểu bài toán thế nào?”</b> và <b>“Tôi hiện thực hóa, kiểm chứng ra sao?”</b></p>
+<h3>11.1 Requirement questions có thể gặp</h3><ol>
+<li>Business problem của CDMS là gì? Vì sao chỉ lưu changes?</li>
+<li>Actors/producers là ai? Vai trò Inventory Service, callback client, REST client và CDMS?</li>
+<li>“New data”, “change”, “old data”, “duplicate” được định nghĩa thế nào?</li>
+<li>Cùng change đến qua polling, webhook và Excel thì kết quả mong đợi?</li>
+<li>Excel có một dòng lỗi thì fail cả file hay xử lý từng dòng?</li>
+<li>Polling có thể lấy lại dữ liệu cũ không? Xử lý pagination/overlap thế nào?</li>
+<li>Failure ở từng component ảnh hưởng dữ liệu ra sao? Recovery expectation là gì?</li>
+<li>Requirement nào rõ, requirement nào là assumption? Cần stakeholder xác nhận gì?</li></ol>
+<h3>11.2 Technical topics cần bảo vệ</h3>
+<table><tr><th>Chủ đề</th><th>Cần giải thích được</th></tr>
+<tr><td>Architecture</td><td>Vì sao adapter riêng nhưng common pipeline? Boundary emulator/CDMS?</td></tr>
+<tr><td>Data model</td><td>Product ID khác change ID? Unique key/index nào? Tác động lên writes?</td></tr>
+<tr><td>Exactly-once effect</td><td>At-least-once delivery + idempotent processing + DB uniqueness/transaction; giới hạn guarantee.</td></tr>
+<tr><td>Race condition</td><td>Vì sao SELECT-then-INSERT không đủ? Unique constraint bảo vệ concurrent insert thế nào?</td></tr>
+<tr><td>Transaction</td><td>Commit point? Commit xong nhưng response thất lạc thì sao?</td></tr>
+<tr><td>Retry</td><td>Transient/permanent errors, backoff, retry limit, poison record, replay.</td></tr>
+<tr><td>Concurrency</td><td>Worker model, bounded concurrency, backpressure, DB connection pool.</td></tr>
+<tr><td>Performance</td><td>Đo gì, tìm bottleneck thế nào, tối ưu dựa trên evidence nào?</td></tr>
+<tr><td>Deployment</td><td>Single-machine topology, config/secrets, migration, health check, startup.</td></tr>
+<tr><td>Trade-offs</td><td>Vì sao chọn language/framework? Vì sao chưa cần Redis/Kafka/broker?</td></tr></table>
+<h3>11.3 Khung trả lời câu hỏi technical</h3>
+<div class="grid"><div class="tile"><b>1. Problem</b>Nêu tình huống cụ thể.</div><div class="tile"><b>2. Decision</b>Nêu giải pháp đã chọn.</div><div class="tile"><b>3. Why</b>Giải thích invariant được bảo vệ.</div><div class="tile"><b>4. Trade-off</b>Nêu chi phí và giới hạn.</div><div class="tile"><b>5. Evidence</b>Chỉ ra test, log, benchmark hoặc demo.</div></div>
+<h3>11.4 Demo flow 5–10 phút</h3><ol><li>Problem và architecture.</li><li>Chạy compose/health check.</li><li>Demo product change qua polling, webhook, Excel.</li><li>Gửi duplicate/concurrent request và query DB.</li><li>Demo một failure/retry scenario.</li><li>Benchmark, feature status, limitations và lessons learned.</li></ol>
+</section>
+
+<section id="questions"><h2>12. Questions nên hỏi nhà tuyển dụng</h2>
+<ol>
+<li>How should a “change” be uniquely identified? Does the source API expose an event ID, version, or reliable update timestamp?</li>
+<li>Does “no old data” mean no historical snapshots, or only no duplicate/replayed change records?</li>
+<li>Should the same product change received through polling, webhook, and Excel be treated as the same change?</li>
+<li>Are there expected webhook payloads, Excel templates, and polling intervals?</li>
+<li>Could you clarify what “CDC” refers to in “CDC Webhook API” and “machine hosting CDC”?</li>
+<li>Do you have target spike-load parameters, or should the candidate define and justify a benchmark profile?</li></ol>
+<p>Đây là các câu hỏi có ảnh hưởng trực tiếp đến semantics và acceptance criteria. Nếu không nhận được câu trả lời, ghi assumption và giải thích lựa chọn trong requirements.md.</p>
+<h3>Risk register</h3>
+<table><tr><th>Risk</th><th>Tác động</th><th>Giảm thiểu</th></tr>
+<tr><td>Change identity mơ hồ</td><td>Sai schema/dedup, bỏ nhầm update hợp lệ.</td><td>Khảo sát API, hỏi stakeholder, document alternatives.</td></tr>
+<tr><td>“No old data” hiểu sai</td><td>Storage semantics không đúng kỳ vọng.</td><td>Hỏi rõ snapshot, history và current state.</td></tr>
+<tr><td>API không hỗ trợ incremental changes</td><td>Scan nhiều, pagination/overlap phức tạp.</td><td>Kiểm tra API, ghi cursor/watermark assumptions.</td></tr>
+<tr><td>Không có load target</td><td>Khó kết luận hiệu năng đạt hay chưa.</td><td>Tự đề xuất benchmark profile, không gọi là SLA.</td></tr>
+<tr><td>Quá nhiều công nghệ</td><td>Tốn thời gian và tăng failure surface.</td><td>Giữ single-machine, modular; thêm dependency khi có lý do.</td></tr>
+<tr><td>Docs viết quá muộn</td><td>Khó review và thiếu interview narrative.</td><td>Viết song song theo từng phase.</td></tr></table>
+</section>
+
+<section id="done"><h2>13. Definition of Done – Checklist trước khi nộp</h2>
+<ul>
+<li>Requirements có FR/NFR, scope, assumptions, open questions.</li>
+<li>Inventory emulator và ba ingestion mechanisms có thể demo.</li>
+<li>Ba nguồn dùng chung change-processing pipeline.</li>
+<li>Change identity và deduplication rule được giải thích rõ.</li>
+<li>PostgreSQL constraint/transaction bảo vệ invariant khi concurrent processing.</li>
+<li>Có test duplicate, cross-channel, concurrency và failure scenarios.</li>
+<li>Có spike-load benchmark report kèm môi trường/workload.</li>
+<li>Containerized deployment chạy trên một máy.</li>
+<li>README hướng dẫn clone, config, migrate, run, test và demo.</li>
+<li>Feature status ghi implemented / partial / not implemented.</li>
+<li>Third-party/open-source libraries và code reuse được khai báo.</li>
+<li>Lessons learned và known limitations được ghi rõ.</li>
+<li>Bạn có thể giải thích từng quyết định và tái hiện kết quả trong interview.</li></ul>
+<div class="callout"><b>Thông điệp cuối:</b> Đây là project vừa để chứng minh code vừa để chứng minh cách bạn suy nghĩ. Requirements, architecture và data model documents không phải thủ tục hành chính; chúng là tài liệu giúp bạn bảo vệ thiết kế trong buổi phỏng vấn.</div>
+</section>
+<footer>Phân tích dựa trên “Job Test: Change Data Management Service Project at kSynerX”, Version 2.2, 2 trang. Các acceptance criteria, phases, durations, interview questions và giải pháp kiến trúc là phân tích/đề xuất, không phải nguyên văn yêu cầu nhà tuyển dụng.</footer>
+</main></body></html>

@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hướng dẫn dùng Makefile</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f5f7fa;
+        --card: #fff;
+        --ink: #172033;
+        --mut: #556078;
+        --line: #d8deea;
+        --code: #152036;
+        --codeink: #e8eefc;
+        --env: #17734a;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: dark;
+          --bg: #111722;
+          --card: #1a2231;
+          --ink: #e7ecf5;
+          --mut: #a4afc4;
+          --line: #303b50;
+          --code: #090e18;
+          --codeink: #e8eefc;
+        }
+      }
+      body[data-env="stage"] {
+        --env: #a35f00;
+      }
+      body[data-env="prod"] {
+        --env: #c22f2f;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.6 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 780px;
+        margin: auto;
+        padding: 0 16px 48px;
+      }
+      h1 {
+        margin: 28px 0 4px;
+        font-size: 1.8rem;
+      }
+      h2 {
+        margin: 32px 0 8px;
+        font-size: 1.2rem;
+      }
+      p {
+        margin: 6px 0;
+        color: var(--mut);
+      }
+      nav {
+        position: sticky;
+        top: 0;
+        background: var(--bg);
+        padding: 10px 0;
+        border-bottom: 4px solid var(--env);
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      button {
+        font: inherit;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        border-radius: 6px;
+        padding: 4px 14px;
+        cursor: pointer;
+      }
+      nav button[aria-pressed="true"] {
+        background: var(--env);
+        border-color: var(--env);
+        color: #fff;
+      }
+      .cmd {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        background: var(--code);
+        border-radius: 8px;
+        padding: 8px 8px 8px 14px;
+        margin: 4px 0 14px;
+      }
+      code {
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 0.9em;
+      }
+      .cmd code {
+        color: var(--codeink);
+        flex: 1;
+        overflow-x: auto;
+        white-space: nowrap;
+      }
+      .warn {
+        border: 2px solid var(--env);
+        border-radius: 8px;
+        padding: 10px 14px;
+        background: var(--card);
+        display: none;
+      }
+      body[data-env="prod"] .warn {
+        display: block;
+      }
+    </style>
+  </head>
+  <body data-env="dev">
+    <main>
+      <h1>Hướng dẫn dùng Makefile</h1>
+      <p>
+        Chọn môi trường, các lệnh bên dưới tự đổi theo. Bấm “Copy” rồi chạy ở
+        thư mục gốc của project.
+      </p>
+      <nav aria-label="Môi trường">
+        <span>Môi trường:</span>
+        <button data-set="dev" aria-pressed="true">dev</button>
+        <button data-set="stage" aria-pressed="false">stage</button>
+        <button data-set="prod" aria-pressed="false">prod</button>
+        <span>đọc file <code id="file">.env.dev</code></span>
+      </nav>
+
+      <h2>Chuẩn bị (làm một lần)</h2>
+      <p>
+        Cài goose, rồi thêm thư mục <code>$(go env GOPATH)/bin</code> vào
+        <code>PATH</code>.
+      </p>
+      <div class="cmd">
+        <code>go install github.com/pressly/goose/v3/cmd/goose@latest</code>
+      </div>
+      <p>
+        Tạo file env của môi trường bạn dùng. Giá trị có khoảng trắng hoặc ký tự
+        như <code>$ &amp; ;</code> phải để trong nháy đơn. Không commit mật khẩu
+        lên git.
+      </p>
+      <div class="cmd">
+        <code>DB_HOST=localhost DB_PASSWORD='mat-khau'</code>
+      </div>
+
+      <h2>Chạy ứng dụng</h2>
+      <p>Build ra <code>bin/api</code></p>
+      <div class="cmd"><code>make build</code></div>
+      <p id="runText"></p>
+      <div class="cmd"><code id="run"></code></div>
+      <p>Build rồi chạy luôn</p>
+      <div class="cmd"><code id="built"></code></div>
+      <p>Chạy test</p>
+      <div class="cmd"><code>make test</code></div>
+
+      <h2>Migration database</h2>
+      <div class="warn">
+        <strong>Đang chọn PROD.</strong> Backup database và xem status trước.
+        Đọc dòng in database đích, rồi mới gõ <code>prod</code> để xác nhận.
+      </div>
+      <p>1. Xem migration nào đã chạy</p>
+      <div class="cmd"><code data-m="migrate-status"></code></div>
+      <p>2. Chạy một migration tiếp theo</p>
+      <div class="cmd"><code data-m="migrate-up-one"></code></div>
+      <p>Hoặc chạy tất cả migration còn lại</p>
+      <div class="cmd"><code data-m="migrate-up"></code></div>
+      <p>Rollback migration gần nhất (có thể mất dữ liệu)</p>
+      <div class="cmd"><code data-m="migrate-down"></code></div>
+
+      <h2>Tạo migration mới</h2>
+      <p>
+        Không cần kết nối database. File nằm trong thư mục
+        <code>migrations</code>. Thêm <code>TYPE=go</code> nếu muốn viết bằng
+        Go.
+      </p>
+      <div class="cmd"><code>make migrate-create NAME=create_users</code></div>
+
+      <h2>Lỗi hay gặp</h2>
+      <p><strong>Chưa có goose trong PATH:</strong> làm lại bước chuẩn bị.</p>
+      <p>
+        <strong>Kết nối nhầm database:</strong> xem dòng <code>==&gt;</code> và
+        địa chỉ in bên dưới, rồi kiểm tra file env tương ứng. Phải viết
+        <code>APP_ENV</code> ở sau <code>make</code>; biến export trong shell bị
+        bỏ qua khi migrate.
+      </p>
+      <p>
+        <strong>Dùng file env khác:</strong> thêm
+        <code>ENV_FILE=duong/dan/file.env</code> sau lệnh migrate.
+      </p>
+    </main>
+    <script>
+      function show(env) {
+        document.body.dataset.env = env;
+        const dev = env === "dev";
+        file.textContent = ".env." + env;
+        run.textContent = "make run-" + env;
+        built.textContent = "make run-built-" + env;
+        runText.textContent = dev
+          ? "Chạy từ mã nguồn (go run)"
+          : "Chạy binary đã build sẵn (cần make build trước)";
+        document
+          .querySelectorAll("[data-m]")
+          .forEach(
+            (c) =>
+              (c.textContent =
+                "make " + c.dataset.m + (dev ? "" : " APP_ENV=" + env)),
+          );
+        document
+          .querySelectorAll("[data-set]")
+          .forEach((b) =>
+            b.setAttribute("aria-pressed", b.dataset.set === env),
+          );
+      }
+      document
+        .querySelectorAll("[data-set]")
+        .forEach((b) => (b.onclick = () => show(b.dataset.set)));
+      document.querySelectorAll(".cmd").forEach((box) => {
+        const code = box.firstElementChild,
+          btn = document.createElement("button");
+        code.style.whiteSpace = "pre";
+        btn.textContent = "Copy";
+        btn.onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(code.textContent);
+            btn.textContent = "Đã copy";
+          } catch (e) {
+            getSelection().selectAllChildren(code);
+            btn.textContent = "Nhấn Ctrl+C";
+          }
+          setTimeout(() => (btn.textContent = "Copy"), 1500);
+        };
+        box.append(btn);
+      });
+      show("dev");
+    </script>
+  </body>
+</html>

@@ -9,8 +9,10 @@ import (
 )
 
 type Dependencies struct {
-	HealthHandler *handlers.HealthHandler
-	OrderHandler  *handlers.OrderHandler
+	HealthHandler    *handlers.HealthHandler
+	OrderHandler     *handlers.OrderHandler
+	CatalogHandler   *handlers.CatalogHandler
+	IngestionHandler *handlers.IngestionHandler
 
 	Logger             *zap.Logger
 	CORSAllowedOrigins []string
@@ -32,6 +34,7 @@ func NewRouter(deps Dependencies) *gin.Engine {
 
 	v1 := r.Group("/api/v1")
 	registerOrderRoutes(v1, deps.OrderHandler)
+	registerCDMSRoutes(v1, deps.CatalogHandler, deps.IngestionHandler)
 
 	return r
 }

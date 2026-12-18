@@ -31,6 +31,15 @@ type Config struct {
 	LogFormat string
 
 	CORSAllowedOrigins []string
+
+	// Inventory emulator + scheduled polling configuration.
+	InventoryBaseURL    string
+	InventoryTimeout    time.Duration
+	InventoryMaxRetries int
+	InventoryRetryDelay time.Duration
+	PollEnabled         bool
+	PollInterval        time.Duration
+	PollPageSize        int
 }
 
 func LoadConfig() (*Config, error) {
@@ -56,11 +65,32 @@ func LoadConfig() (*Config, error) {
 
 		CORSAllowedOrigins: splitCSV(getEnv(
 			"CORS_ALLOWED_ORIGINS",
-			"http://localhost:3000,http://localhost:5173",
+			"http://localhost:3000,http://localhost:5173,http://localhost:8080,http://127.0.0.1:3000,http://127.0.0.1:5173,http://127.0.0.1:8080",
 		)),
+
+		InventoryBaseURL: getEnv("INVENTORY_BASE_URL", "http://localhost:4100"),
 	}
 
 	var err error
+
+	if cfg.PollEnabled, err = getBool("POLL_ENABLED", true); err != nil {
+		return nil, err
+	}
+	if cfg.InventoryTimeout, err = getDuration("INVENTORY_TIMEOUT", 2*time.Second); err != nil {
+		return nil, err
+	}
+	if cfg.InventoryMaxRetries, err = getInt("INVENTORY_MAX_RETRIES", 2); err != nil {
+		return nil, err
+	}
+	if cfg.InventoryRetryDelay, err = getDuration("INVENTORY_RETRY_DELAY", 200*time.Millisecond); err != nil {
+		return nil, err
+	}
+	if cfg.PollInterval, err = getDuration("POLL_INTERVAL", 30*time.Second); err != nil {
+		return nil, err
+	}
+	if cfg.PollPageSize, err = getInt("POLL_PAGE_SIZE", 100); err != nil {
+		return nil, err
+	}
 
 	if cfg.AppPort, err = getInt("APP_PORT", 4000); err != nil {
 		return nil, err
@@ -117,6 +147,15 @@ func getEnv(key, fallback string) string {
 	}
 
 	return value
+}
+
+func getBool(key string, fallback bool) (bool, error) {
+	value := getEnv(key, strconv.FormatBool(fallback))
+	result, err := strconv.ParseBool(value)
+	if err != nil {
+		return false, fmt.Errorf("invalid %s: %w", key, err)
+	}
+	return result, nil
 }
 
 func getInt(key string, fallback int) (int, error) {
@@ -185,6 +224,25 @@ func (c *Config) Validate() error {
 	case "json", "console":
 	default:
 		return fmt.Errorf("invalid LOG_FORMAT: %s", c.LogFormat)
+	}
+
+	if strings.TrimSpace(c.InventoryBaseURL) == "" {
+		return fmt.Errorf("INVENTORY_BASE_URL must not be empty")
+	}
+	if c.InventoryTimeout <= 0 {
+		return fmt.Errorf("INVENTORY_TIMEOUT must be positive")
+	}
+	if c.InventoryMaxRetries < 0 || c.InventoryMaxRetries > 10 {
+		return fmt.Errorf("INVENTORY_MAX_RETRIES must be between 0 and 10")
+	}
+	if c.InventoryRetryDelay < 0 {
+		return fmt.Errorf("INVENTORY_RETRY_DELAY must be non-negative")
+	}
+	if c.PollInterval < 5*time.Second || c.PollInterval > time.Hour {
+		return fmt.Errorf("POLL_INTERVAL must be between 5s and 1h")
+	}
+	if c.PollPageSize < 1 || c.PollPageSize > 200 {
+		return fmt.Errorf("POLL_PAGE_SIZE must be between 1 and 200")
 	}
 
 	return nil

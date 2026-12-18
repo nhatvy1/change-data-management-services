@@ -20,6 +20,17 @@ type AppIdempotencyOrder struct {
 	UpdatedAt      pgtype.Timestamptz
 }
 
+type AppIngestionEvent struct {
+	ID        int64
+	Channel   string
+	Result    string
+	ProductID string
+	Version   int32
+	ChangeKey string
+	Message   string
+	CreatedAt pgtype.Timestamptz
+}
+
 type AppOrder struct {
 	ID          pgtype.UUID
 	UserID      pgtype.UUID
@@ -28,16 +39,58 @@ type AppOrder struct {
 	CreatedAt   pgtype.Timestamptz
 }
 
+type AppPollingRun struct {
+	ID           pgtype.UUID
+	Trigger      string
+	Status       string
+	StartedAt    pgtype.Timestamptz
+	FinishedAt   pgtype.Timestamptz
+	Pages        int32
+	Fetched      int32
+	Accepted     int32
+	Duplicate    int32
+	Stale        int32
+	Conflict     int32
+	Failed       int32
+	ErrorMessage string
+	Watermark    pgtype.Timestamptz
+}
+
+type AppPollingState struct {
+	ID            int16
+	Watermark     pgtype.Timestamptz
+	LastSuccessAt pgtype.Timestamptz
+	UpdatedAt     pgtype.Timestamptz
+}
+
+type AppProduct struct {
+	ProductID     string
+	Sku           string
+	Name          string
+	Description   string
+	Price         pgtype.Numeric
+	StockQuantity int32
+	Status        string
+	Version       int32
+	UpdatedAt     pgtype.Timestamptz
+	IngestedAt    pgtype.Timestamptz
+	LastChannel   string
+	ContentHash   string
+}
+
+type AppProductChange struct {
+	ID              pgtype.UUID
+	ChangeKey       string
+	ProductID       string
+	Version         int32
+	ContentHash     string
+	Channel         string
+	EventID         string
+	SourceUpdatedAt pgtype.Timestamptz
+	ReceivedAt      pgtype.Timestamptz
+}
+
 type AppUser struct {
 	ID       pgtype.UUID
 	Username string
-}
-
-type Product struct {
-	ID          pgtype.UUID
-	Name        string
-	Description pgtype.Text
-	Price       pgtype.Numeric
-	CreatedAt   pgtype.Timestamp
-	UpdatedAt   pgtype.Timestamp
 }

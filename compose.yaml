@@ -1,0 +1,115 @@
+name: cdms-demo
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: cdms
+      POSTGRES_USER: cdms
+      POSTGRES_PASSWORD: cdms
+    ports:
+      - "5432:5432"
+    volumes:
+      - cdms_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cdms -d cdms"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build:
+      context: .
+      dockerfile: api/deployments/Dockerfile
+    image: cdms-app:local
+    entrypoint: ["goose"]
+    command:
+      [
+        "-dir",
+        "/migrations",
+        "postgres",
+        "postgres://cdms:cdms@postgres:5432/cdms?sslmode=disable",
+        "up",
+      ]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  inventory-emulator:
+    build:
+      context: .
+      dockerfile: api/deployments/Dockerfile
+    image: cdms-app:local
+    command: ["inventory-emulator"]
+    environment:
+      EMULATOR_PORT: "4100"
+      EMULATOR_SEED_COUNT: "12"
+    ports:
+      - "4100:4100"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:4100/health >/dev/null 2>&1 || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  cdms:
+    build:
+      context: .
+      dockerfile: api/deployments/Dockerfile
+    image: cdms-app:local
+    command: ["cdms"]
+    environment:
+      APP_ENV: production
+      APP_PORT: "4000"
+      DB_DRIVER: postgres
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_NAME: cdms
+      DB_USER: cdms
+      DB_PASSWORD: cdms
+      DB_SSLMODE: disable
+      DB_MAX_OPEN_CONNS: "25"
+      DB_MAX_IDLE_CONNS: "10"
+      LOG_LEVEL: info
+      LOG_FORMAT: console
+      CORS_ALLOWED_ORIGINS: http://localhost:8080,http://127.0.0.1:8080,http://localhost:5173,http://127.0.0.1:5173
+      INVENTORY_BASE_URL: http://inventory-emulator:4100
+      INVENTORY_TIMEOUT: 2s
+      INVENTORY_MAX_RETRIES: "2"
+      INVENTORY_RETRY_DELAY: 200ms
+      POLL_ENABLED: "true"
+      POLL_INTERVAL: 30s
+      POLL_PAGE_SIZE: "100"
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      inventory-emulator:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:4000/health >/dev/null 2>&1 || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  ui:
+    build:
+      context: .
+      dockerfile: ui/Dockerfile
+    ports:
+      - "8080:80"
+    depends_on:
+      cdms:
+        condition: service_healthy
+      inventory-emulator:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  cdms_pgdata:

@@ -1,4 +1,4 @@
-.PHONY: run-dev run-stage run-prod build run-built-dev run-built-stage run-built-prod test \
+.PHONY: run-dev run-stage run-prod run-emulator build build-emulator run-built-dev run-built-stage run-built-prod test test-integration \
         goose-bin migrate-create migrate-up migrate-up-one migrate-down migrate-status \
         sqlc sqlc-bin
 
@@ -12,8 +12,14 @@ run-stage:
 run-prod:
 	APP_ENV=prod ./bin/api
 
+run-emulator:
+	go run ./cmd/inventory-emulator
+
 build:
-	go build -o bin/api cmd/api/main.go
+	go build -o bin/api ./cmd/api
+
+build-emulator:
+	go build -o bin/inventory-emulator ./cmd/inventory-emulator
 
 run-built-dev: build
 	./bin/api
@@ -26,6 +32,12 @@ run-built-prod: build
 
 test:
 	go test ./...
+
+# Integration test truncates CDMS tables in the target database.
+# Usage: make test-integration TEST_DATABASE_URL=postgres://user:pass@localhost:5432/cdms_dev?sslmode=disable
+test-integration:
+	@test -n "$(TEST_DATABASE_URL)" || { echo "Usage: make test-integration TEST_DATABASE_URL=postgres://..."; exit 1; }
+	TEST_DATABASE_URL="$(TEST_DATABASE_URL)" go test ./internal/services -run Integration -v -count=1
 
 # ---------- SQLC (PostgreSQL) ----------
 # Cài sqlc: go install github.com/sqlc-dev/sqlc/cmd/sqlc@latest

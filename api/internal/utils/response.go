@@ -25,11 +25,15 @@ func (e *AppErr) Error() string {
 	return e.Message
 }
 
-func NewAppError(status int, msg string) *AppErr {
-	return &AppErr{
+func NewAppError(status int, msg string, detail ...any) *AppErr {
+	appErr := &AppErr{
 		StatusCode: status,
 		Message:    msg,
 	}
+	if len(detail) > 0 {
+		appErr.Detail = detail[0]
+	}
+	return appErr
 }
 
 func SuccessResponse(ctx *gin.Context, status int, data any, message ...string) {
